@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F3">
@@ -290,6 +292,10 @@ function renderStats(){
 
 function toggle(id){const l=S.log[TODAY]||[];S.log[TODAY]=l.includes(id)?l.filter(x=>x!==id):[...l,id];
   if(navigator.vibrate)navigator.vibrate(12);save();render()}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+}
 
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
 document.querySelectorAll('#rangeTabs .tab').forEach(b=>b.onclick=()=>{range=+b.dataset.r;render()});
