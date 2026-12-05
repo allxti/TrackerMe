@@ -78,19 +78,20 @@ textarea{min-height:100px;resize:vertical}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:20px 0}
 .tools{display:flex;gap:8px;margin-top:6px}
 .note{font-size:11px;color:var(--muted);margin-top:8px}
-.gpu-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--soft);font-size:11px;color:var(--accent);margin-top:8px}
-.ai-msg{padding:12px;background:var(--soft);border-radius:12px;margin-bottom:10px;font-size:13px;line-height:1.5;animation:fadeIn .3s}
-.ai-msg.user{background:var(--card);border:1px solid var(--line);margin-left:20px}
-.ai-msg.bot{margin-right:20px}
-.ai-quote{padding:16px;background:linear-gradient(135deg,var(--soft),var(--card));border-radius:14px;margin-bottom:14px;font-size:14px;line-height:1.6;font-style:italic;border-left:3px solid var(--accent)}
-.ai-quote::before{content:'"';font-size:24px;color:var(--accent);margin-right:4px}
-.ai-quote::after{content:'"';font-size:24px;color:var(--accent);margin-left:4px}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.loading{display:flex;gap:4px;padding:12px}
-.loading span{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:bounce 1.4s infinite}
-.loading span:nth-child(2){animation-delay:.2s}
-.loading span:nth-child(3){animation-delay:.4s}
+.coach{background:linear-gradient(135deg,var(--soft),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;animation:fadeIn .4s}
+.coach .label{display:flex;align-items:center;gap:6px}
+.coach .spark{font-style:normal}
+.coach-refresh{border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 4px}
+.coach-quote{font-size:15px;font-weight:600;line-height:1.4;margin:10px 0 8px;font-style:italic}
+.coach-quote::before{content:'"'}
+.coach-quote::after{content:'"'}
+.coach-text{font-size:13px;line-height:1.55;color:var(--ink);opacity:.85}
+.coach-load{font-size:13px;color:var(--muted);padding:6px 0}
+.coach-load span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:0 2px;animation:bounce 1.4s infinite}
+.coach-load span:nth-child(2){animation-delay:.2s}
+.coach-load span:nth-child(3){animation-delay:.4s}
 @keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
@@ -102,11 +103,12 @@ textarea{min-height:100px;resize:vertical}
 
   <div class="tabs">
     <button class="tab on" data-v="hoy">Hoy</button>
-    <button class="tab" data-v="stats">Stats</button>
-    <button class="tab" data-v="ai">IA</button>
+    <button class="tab" data-v="stats">Estadísticas</button>
   </div>
 
+  <!-- ===== HOY ===== -->
   <section id="v-hoy">
+    <div id="coach"></div>
     <div class="card">
       <div class="rowhead"><span class="label">Progreso de hoy</span><span class="pct" id="pct">0%</span></div>
       <div class="bar"><i id="fill"></i></div>
@@ -116,7 +118,7 @@ textarea{min-height:100px;resize:vertical}
     <div class="card" style="margin-top:16px">
       <div class="rowhead"><span class="label">Journal del día</span></div>
       <textarea id="journal" placeholder="¿Cómo va tu día? ¿Qué aprendiste? ¿Qué mejorarías?"></textarea>
-      <div class="note">Se guarda automáticamente.</div>
+      <div class="note">Se guarda automáticamente. La IA lo lee para darte mejores consejos.</div>
     </div>
     <div class="card">
       <div class="rowhead"><span class="label">Últimos 7 días</span></div>
@@ -129,6 +131,7 @@ textarea{min-height:100px;resize:vertical}
     </div>
   </section>
 
+  <!-- ===== STATS ===== -->
   <section id="v-stats" hidden>
     <div class="tabs" id="rangeTabs">
       <button class="tab on" data-r="7">7 días</button>
@@ -140,6 +143,7 @@ textarea{min-height:100px;resize:vertical}
       <div class="kpi"><b id="kFull">–</b><span>Días 100%</span></div>
       <div class="kpi"><b id="kStreak">–</b><span>Racha</span></div>
     </div>
+    <div id="coachRange"></div>
     <div class="card">
       <div class="rowhead"><span class="label">Tendencia</span><span class="pct" id="chartRange"></span></div>
       <div id="chart"></div>
@@ -154,24 +158,8 @@ textarea{min-height:100px;resize:vertical}
       <div id="weekday"></div>
     </div>
     <div class="card">
-      <div class="rowhead"><span class="label">Insights</span></div>
+      <div class="rowhead"><span class="label">Insights locales</span></div>
       <div id="insights"></div>
-    </div>
-  </section>
-
-  <section id="v-ai" hidden>
-    <div class="card">
-      <div class="rowhead"><span class="label">AMD Radeon GPU</span></div>
-      <div id="gpuInfo">Detectando...</div>
-    </div>
-    <div id="aiQuote"></div>
-    <div class="card">
-      <div class="rowhead"><span class="label">Asistente IA</span></div>
-      <div id="chat" style="min-height:200px;max-height:400px;overflow-y:auto"></div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <input type="text" id="aiInput" placeholder="Pregúntame algo..." style="flex:1">
-        <button class="btn" id="aiSend" style="width:auto;padding:12px 18px">Enviar</button>
-      </div>
     </div>
   </section>
 
@@ -194,14 +182,17 @@ textarea{min-height:100px;resize:vertical}
 </div>
 
 <script>
+/* ⚠️ La key queda visible en el código fuente (es un archivo estático).
+   Para una app personal está bien; si crece, mueve la IA a un pequeño proxy. */
 const API_KEY='rc-34885b13f5e076c64dbe1072a0bc284092e5f49e85d23174';
 const API_URL='https://api.openai.com/v1/chat/completions';
-const KEY='trackerme.v2';
+const KEY='trackerme.v3';
 const COLORS=['#2F6B54','#C97B5A','#5B7DB1','#B5566F','#8A7BB5','#C9A227','#4E9A9A'];
 const DEF=[{id:'ej',name:'Ejercicio',color:'#2F6B54'},{id:'li',name:'Limpiar',color:'#5B7DB1'},{id:'ba',name:'Botar basura',color:'#C97B5A'},{id:'tr',name:'Trabajar',color:'#8A7BB5'}];
-const QUOTES=['El progreso, no la perfección, es lo que importa.','Cada día es una nueva oportunidad para ser mejor.','La disciplina es el puente entre metas y logros.','No cuentes los días, haz que los días cuenten.','El éxito es la suma de pequeños esfuerzos repetidos.','Cree en ti mismo y todo será posible.','La constancia vence al talento.','Hoy es un buen día para empezar.'];
+const QUOTES=['El progreso, no la perfección, es lo que importa.','No cuentes los días, haz que los días cuenten.','La disciplina es el puente entre metas y logros.','El éxito es la suma de pequeños esfuerzos repetidos día tras día.','Cada marca en tu tracker es una promesa cumplida.'];
 let S=load(), view='hoy', range=7;
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.habits)return d}catch(e){}return{habits:DEF.map(h=>({...h})),log:{},journals:{},dark:false}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.habits)return d}catch(e){}
+  return{habits:DEF.map(h=>({...h})),log:{},journals:{},dark:false,coach:null,coachRange:{}}}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const TODAY=iso(new Date());
@@ -214,6 +205,7 @@ function streakNow(){let st=0,d=new Date();if(ratio(iso(d))<1)d.setDate(d.getDat
   while(S.habits.length&&ratio(iso(d))===1){st++;d.setDate(d.getDate()-1)}return st}
 function bestStreak(){const ks=Object.keys(S.log).filter(k=>ratio(k)===1).sort();let b=0,c=0,prev=null;
   ks.forEach(k=>{const d=new Date(k+'T12:00:00');c=(prev&&Math.round((d-prev)/864e5)===1)?c+1:1;b=Math.max(b,c);prev=d});return b}
+function hasData(){return Object.keys(S.log).some(k=>S.log[k]&&S.log[k].length)||Object.keys(S.journals).some(k=>(S.journals[k]||'').trim())}
 
 function render(){
   document.body.classList.toggle('dark',!!S.dark);
@@ -222,20 +214,17 @@ function render(){
   document.getElementById('date').textContent=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
   document.getElementById('v-hoy').hidden=view!=='hoy';
   document.getElementById('v-stats').hidden=view!=='stats';
-  document.getElementById('v-ai').hidden=view!=='ai';
   document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const r=ratio(TODAY);
-  document.getElementById('title').textContent=(view==='stats')?'Stats':(view==='ai')?'IA':(r===1&&S.habits.length?'Día completo ✓':'Hoy');
-  if(view==='hoy')renderHoy(now,r);
-  else if(view==='stats')renderStats();
-  else renderAI();
+  document.getElementById('title').textContent=(view==='stats')?'Estadísticas':(r===1&&S.habits.length?'Día completo ✓':'Hoy');
+  if(view==='hoy')renderHoy(now,r);else renderStats();
 }
 
 function renderHoy(now,r){
   document.getElementById('pct').textContent=Math.round(r*100)+'%';
   document.getElementById('fill').style.width=(r*100)+'%';
   const st=streakNow();
-  document.getElementById('streak').textContent=st?`🔥 ${st} día${st>1?'s':''} seguido`:'Marca tus hábitos para empezar';
+  document.getElementById('streak').textContent=st?`🔥 ${st} día${st>1?'s':''} seguido${st>1?'s':''} completando todo`:'Marca tus hábitos para empezar una racha';
   const L=document.getElementById('list');L.innerHTML='';
   if(!S.habits.length)L.innerHTML='<div class="empty">Sin hábitos. Añade uno abajo.</div>';
   const p=TODAY.slice(0,7);
@@ -264,10 +253,60 @@ function renderHoy(now,r){
     const c=document.createElement('div');c.className='gcell'+(k===TODAY?' today':'');
     if(v)c.style.background=`color-mix(in srgb, var(--accent) ${Math.round(v*100)}%, var(--line))`;
     G.appendChild(c)}
+  loadCoach(false);
 }
 
 document.getElementById('journal').addEventListener('input',e=>{S.journals[TODAY]=e.target.value;save()});
 
+/* ---------- COACH IA (segundo plano) ---------- */
+function coachHTML(c){
+  return`<div class="coach"><div class="rowhead" style="margin-bottom:0">
+    <span class="label"><em class="spark">✨</em> Coach IA</span>
+    <button class="coach-refresh" id="coachR" title="Refrescar">↻</button></div>
+    <div class="coach-quote">${esc(c.quote)}</div>
+    <div class="coach-text">${esc(c.analysis)}</div></div>`;
+}
+async function loadCoach(force){
+  const el=document.getElementById('coach');
+  if(!force&&S.coach&&S.coach.date===TODAY){el.innerHTML=coachHTML(S.coach);bindRefresh();return}
+  if(!hasData()){el.innerHTML=`<div class="coach"><div class="label"><em class="spark">✨</em> Coach IA</div>
+    <div class="coach-quote">${QUOTES[Math.floor(Math.random()*QUOTES.length)]}</div>
+    <div class="coach-text">Empieza a marcar hábitos o escribe tu journal y aquí aparecerá un análisis hecho para ti.</div></div>`;return}
+  el.innerHTML='<div class="coach"><div class="label"><em class="spark">✨</em> Coach IA</div><div class="coach-load">Analizando tu progreso<span></span><span></span><span></span></div></div>';
+  const c=await askAI(buildAIContext(),'Eres el coach de una app de hábitos. Con los datos del usuario responde SOLO con este formato exacto, sin markdown:\nFRASE: <frase motivacional original y corta>\nANALISIS: <2 o 3 frases en español con observaciones concretas y un consejo accionable>. Máx 70 palabras.');
+  if(c){S.coach=c;save();el.innerHTML=coachHTML(c);bindRefresh()}
+  else{el.innerHTML=`<div class="coach"><div class="label"><em class="spark">✨</em> Coach IA</div>
+    <div class="coach-quote">${QUOTES[Math.floor(Math.random()*QUOTES.length)]}</div>
+    <div class="coach-text">${localSummary()}</div></div>`}
+}
+function bindRefresh(){const b=document.getElementById('coachR');if(b)b.onclick=()=>loadCoach(true)}
+
+async function askAI(ctx,instr){
+  try{
+    const res=await fetch(API_URL,{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${API_KEY}`},
+      body:JSON.stringify({model:'gpt-3.5-turbo',max_tokens:160,temperature:.7,
+        messages:[{role:'system',content:instr},{role:'user',content:ctx}]})});
+    const d=await res.json();
+    const txt=(d.choices&&d.choices[0]&&d.choices[0].message.content||'').trim();
+    if(!txt)return null;
+    const m=txt.match(/FRASE:\s*(.+?)(?:\n|$)[\s\S]*?ANALISIS:\s*([\s\S]+)/i);
+    return m?{quote:m[1].trim(),analysis:m[2].trim(),date:TODAY}:{quote:txt.slice(0,90),analysis:txt,date:TODAY};
+  }catch(e){return null}
+}
+function buildAIContext(){
+  const ks=lastN(30).map(iso);
+  const avg=ks.reduce((a,k)=>a+ratio(k),0)/30;
+  const per=S.habits.map(h=>`${h.name}: ${ks.filter(k=>has(k,h.id)).length}/30`).join(', ');
+  const j=Object.keys(S.journals).sort().slice(-5).map(k=>`${k}: ${S.journals[k]}`).join(' | ');
+  return`Hoy: ${TODAY}. Promedio 30d: ${Math.round(avg*100)}%. Racha actual: ${streakNow()}. Mejor racha: ${bestStreak()}. Días al 100% (30d): ${ks.filter(k=>ratio(k)===1).length}. Hábitos: ${per||'ninguno'}. Journal reciente: ${j||'sin entradas'}. Completado hoy: ${ratio(TODAY)*100}%.`;
+}
+function localSummary(){
+  const ks=lastN(30).map(iso),avg=ks.reduce((a,k)=>a+ratio(k),0)/30;
+  return`Llevas ${streakNow()} días de racha y un promedio del ${Math.round(avg*100)}% en 30 días. ${avg>=.7?'Vas muy bien, mantén el ritmo.':'Prueba enfocarte hoy en solo 2 hábitos clave.'}`;
+}
+
+/* ---------- STATS ---------- */
 function renderStats(){
   document.querySelectorAll('#rangeTabs .tab').forEach(b=>b.classList.toggle('on',+b.dataset.r===range));
   const ds=lastN(range),ks=ds.map(iso),nH=S.habits.length;
@@ -321,68 +360,30 @@ function renderStats(){
     if(!ins.length)ins.push(['📊','Sigue marcando unos días más.']);
   }
   document.getElementById('insights').innerHTML=ins.map(i=>`<div class="ins"><em>${i[0]}</em><div>${i[1]}</div></div>`).join('');
+  renderRangeCoach(ds,ks,avg,full,per,wd,names,order);
 }
 
-async function renderAI(){
-  const gpuDiv=document.getElementById('gpuInfo');
-  if(navigator.gpu){
-    try{
-      const adapter=await navigator.gpu.requestAdapter();
-      if(adapter){
-        const info=await adapter.requestAdapterInfo();
-        gpuDiv.innerHTML=`<div class="gpu-badge">✓ WebGPU disponible</div>
-          <div style="margin-top:8px;font-size:12px;color:var(--muted)">
-            <b>${esc(info.vendor||'GPU')}</b> · ${esc(info.architecture||'N/A')}
-          </div>`;
-      }else gpuDiv.innerHTML='<div class="gpu-badge">✗ No se detectó GPU compatible</div>';
-    }catch(e){gpuDiv.innerHTML='<div class="gpu-badge">⚠ WebGPU no soportado</div>'}
-  }else gpuDiv.innerHTML='<div class="gpu-badge">⚠ WebGPU no disponible</div>';
-  
-  // Frase motivacional aleatoria
-  const quote=QUOTES[Math.floor(Math.random()*QUOTES.length)];
-  document.getElementById('aiQuote').innerHTML=`<div class="ai-quote">${quote}</div>`;
-  
-  // Chat vacío con mensaje de bienvenida
-  const chat=document.getElementById('chat');
-  if(!chat.children.length){
-    chat.innerHTML='<div class="ai-msg bot">¡Hola! Soy tu asistente. Pregúntame sobre tus hábitos o pídeme consejos.</div>';
-  }
+function renderRangeCoach(ds,ks,avg,full,per,wd,names,order){
+  const el=document.getElementById('coachRange');
+  const cached=S.coachRange[range];
+  if(cached){el.innerHTML=`<div class="coach"><div class="rowhead" style="margin-bottom:0">
+    <span class="label"><em class="spark">✨</em> Análisis IA · ${range} días</span>
+    <button class="coach-refresh" id="rangeR">↻</button></div>
+    <div class="coach-text">${esc(cached)}</div></div>`;bindRange();return}
+  el.innerHTML=`<div class="coach"><div class="label"><em class="spark">✨</em> Análisis IA · ${range} días</div>
+    <div class="coach-text" style="margin:8px 0">Resumen automático de tu período.</div>
+    <button class="btn ghost" id="genRange">Generar análisis</button></div>`;
+  document.getElementById('genRange').onclick=async()=>{
+    el.innerHTML=`<div class="coach"><div class="label"><em class="spark">✨</em> Análisis IA · ${range} días</div>
+    <div class="coach-load">Analizando<span></span><span></span><span></span></div></div>`;
+    const vals=order.map(i=>wd[i].n?wd[i].s/wd[i].n:0);
+    const ctx=`Período: últimos ${range} días (${ds[0].toLocaleDateString('es')} a ${ds[ds.length-1].toLocaleDateString('es')}). Promedio: ${Math.round(avg*100)}%. Días al 100%: ${full}/${range}. Por hábito: ${per.map(o=>`${o.h.name} ${Math.round(o.p*100)}%`).join(', ')||'ninguno'}. Por día de semana: ${order.map((i,idx)=>`${names[i]} ${Math.round(vals[idx]*100)}%`).join(', ')}.`;
+    const out=await askAI(ctx,'Eres el coach de una app de hábitos. Con los datos del período responde SOLO con 2 a 4 frases en español: observaciones concretas de patrones y un consejo accionable. Sin markdown, sin encabezados, máx 80 palabras.');
+    if(out){S.coachRange[range]=out.analysis;save()}
+    renderStats();
+  };
 }
-
-document.getElementById('aiSend').onclick=async()=>{
-  const input=document.getElementById('aiInput');
-  const q=input.value.trim();if(!q)return;
-  const chat=document.getElementById('chat');
-  chat.innerHTML+=`<div class="ai-msg user">${esc(q)}</div>`;
-  input.value='';
-  const data=buildAIContext();
-  const loading=document.createElement('div');
-  loading.className='ai-msg bot loading';
-  loading.innerHTML='<span></span><span></span><span></span>';
-  chat.appendChild(loading);
-  chat.scrollTop=chat.scrollHeight;
-  try{
-    const res=await fetch(API_URL,{
-      method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${API_KEY}`},
-      body:JSON.stringify({model:'gpt-3.5-turbo',messages:[
-        {role:'system',content:'Eres TrackerMe AI, un asistente de hábitos amigable y motivador. Analiza los datos del usuario y da consejos prácticos, concisos y en español. Usa emojis ocasionalmente. Sé directo.'},
-        {role:'user',content:`Mis datos:\n${data}\n\nPregunta: ${q}`}
-      ],max_tokens:150,temperature:0.7})
-    });
-    const d=await res.json();
-    loading.remove();
-    chat.innerHTML+=`<div class="ai-msg bot">${esc(d.choices[0].message.content)}</div>`;
-  }catch(e){loading.remove();chat.innerHTML+='<div class="ai-msg bot">❌ Error al conectar.</div>'}
-  chat.scrollTop=chat.scrollHeight;
-};
-
-function buildAIContext(){
-  const ds=lastN(30),ks=ds.map(iso);
-  const avg=ks.reduce((a,k)=>a+ratio(k),0)/30;
-  const per=S.habits.map(h=>{const c=ks.filter(k=>has(k,h.id)).length;return`${h.name}: ${c}/30 días (${Math.round(c/30*100)}%)`}).join(', ');
-  const journals=Object.keys(S.journals).slice(-7).map(k=>`${k}: ${S.journals[k]}`).join('; ');
-  return`Promedio 30 días: ${Math.round(avg*100)}%. Hábitos: ${per}. Journal reciente: ${journals||'sin entradas'}. Racha actual: ${streakNow()} días.`;
-}
+function bindRange(){const b=document.getElementById('rangeR');if(b)b.onclick=()=>{delete S.coachRange[range];save();renderStats()}}
 
 function toggle(id){const l=S.log[TODAY]||[];S.log[TODAY]=l.includes(id)?l.filter(x=>x!==id):[...l,id];
   if(navigator.vibrate)navigator.vibrate(12);save();render()}
