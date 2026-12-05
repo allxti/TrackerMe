@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<link rel="manifest" href="./manifest.json">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F3">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Rutina · Tracker</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>TrackerMe</title>
 <style>
 :root{--bg:#F7F6F3;--card:#FFFFFF;--ink:#23241F;--muted:#9A9A93;--line:#EAE8E2;--accent:#2F6B54;--soft:#EAF1ED}
 body.dark{--bg:#141513;--card:#1D1F1C;--ink:#EDEDE7;--muted:#8B8D86;--line:#2B2E29;--accent:#7FCBA8;--soft:#232A25}
@@ -61,8 +61,9 @@ svg{display:block;width:100%;height:auto}
 .ins:last-child{border-bottom:0;padding-bottom:0}
 .ins:first-child{padding-top:0}
 .ins em{font-style:normal;flex:none}
-input[type=text]{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-family:inherit}
-input:focus{outline:none;border-color:var(--accent)}
+input[type=text],textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:100px;resize:vertical}
 .swatches{display:flex;gap:9px;margin:12px 0}
 .sw{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent}
 .sw.on{border-color:var(--ink)}
@@ -77,6 +78,11 @@ input:focus{outline:none;border-color:var(--accent)}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:20px 0}
 .tools{display:flex;gap:8px;margin-top:6px}
 .note{font-size:11px;color:var(--muted);margin-top:8px}
+.journal-preview{font-size:12px;color:var(--muted);margin-top:8px;font-style:italic;max-height:60px;overflow:hidden;text-overflow:ellipsis}
+.gpu-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--soft);font-size:11px;color:var(--accent);margin-top:8px}
+.ai-msg{padding:12px;background:var(--soft);border-radius:12px;margin-bottom:10px;font-size:13px;line-height:1.5}
+.ai-msg.user{background:var(--card);border:1px solid var(--line);margin-left:20px}
+.ai-msg.bot{margin-right:20px}
 </style>
 </head>
 <body>
@@ -88,7 +94,8 @@ input:focus{outline:none;border-color:var(--accent)}
 
   <div class="tabs">
     <button class="tab on" data-v="hoy">Hoy</button>
-    <button class="tab" data-v="stats">Estadísticas</button>
+    <button class="tab" data-v="stats">Stats</button>
+    <button class="tab" data-v="ai">IA</button>
   </div>
 
   <!-- ===== HOY ===== -->
@@ -100,6 +107,11 @@ input:focus{outline:none;border-color:var(--accent)}
     </div>
     <div id="list"></div>
     <div class="card" style="margin-top:16px">
+      <div class="rowhead"><span class="label">Journal del día</span></div>
+      <textarea id="journal" placeholder="¿Cómo va tu día? ¿Qué aprendiste? ¿Qué mejorarías?"></textarea>
+      <div class="note">Se guarda automáticamente.</div>
+    </div>
+    <div class="card">
       <div class="rowhead"><span class="label">Últimos 7 días</span></div>
       <div id="week" style="display:flex;gap:6px"></div>
     </div>
@@ -119,42 +131,59 @@ input:focus{outline:none;border-color:var(--accent)}
     </div>
     <div class="kpis">
       <div class="kpi"><b id="kAvg">–</b><span>Promedio</span></div>
-      <div class="kpi"><b id="kFull">–</b><span>Días al 100%</span></div>
-      <div class="kpi"><b id="kStreak">–</b><span>Racha actual</span></div>
+      <div class="kpi"><b id="kFull">–</b><span>Días 100%</span></div>
+      <div class="kpi"><b id="kStreak">–</b><span>Racha</span></div>
     </div>
     <div class="card">
-      <div class="rowhead"><span class="label">Tendencia por hábito</span><span class="pct" id="chartRange"></span></div>
+      <div class="rowhead"><span class="label">Tendencia</span><span class="pct" id="chartRange"></span></div>
       <div id="chart"></div>
       <div class="legend" id="chartLegend"></div>
-      <div class="note">Línea punteada = promedio general del período.</div>
     </div>
     <div class="card">
-      <div class="rowhead"><span class="label">Promedio por hábito</span></div>
+      <div class="rowhead"><span class="label">Por hábito</span></div>
       <div id="perHabit"></div>
     </div>
     <div class="card">
-      <div class="rowhead"><span class="label">Por día de la semana</span></div>
+      <div class="rowhead"><span class="label">Por día</span></div>
       <div id="weekday"></div>
-      <div class="note">Promedio de cumplimiento según el día.</div>
     </div>
     <div class="card">
-      <div class="rowhead"><span class="label">Observaciones</span></div>
+      <div class="rowhead"><span class="label">Insights</span></div>
       <div id="insights"></div>
     </div>
   </section>
 
+  <!-- ===== IA ===== -->
+  <section id="v-ai" hidden>
+    <div class="card">
+      <div class="rowhead"><span class="label">AMD Radeon GPU</span></div>
+      <div id="gpuInfo">Detectando...</div>
+    </div>
+    <div class="card">
+      <div class="rowhead"><span class="label">Asistente IA</span></div>
+      <div class="note" style="margin-bottom:10px">Configura tu API key (OpenAI-compatible) para análisis personalizado.</div>
+      <input type="text" id="apiKey" placeholder="sk-... (tu API key)">
+      <div class="note" style="margin-top:6px">Se guarda localmente. Usa OpenAI, Groq, HuggingFace, etc.</div>
+      <div id="chat" style="margin-top:14px;max-height:400px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input type="text" id="aiInput" placeholder="Pregúntame sobre tus hábitos..." style="flex:1">
+        <button class="btn" id="aiSend" style="width:auto;padding:12px 18px">Enviar</button>
+      </div>
+    </div>
+  </section>
+
   <div class="tools">
-    <button class="btn ghost" id="export">Exportar datos</button>
+    <button class="btn ghost" id="export">Exportar</button>
     <button class="btn ghost" id="import">Importar</button>
   </div>
   <input type="file" id="file" accept="application/json" hidden>
 </div>
 
-<button class="fab" id="add">＋ Nuevo hábito</button>
+<button class="fab" id="add">＋ Hábito</button>
 <div class="overlay" id="ov"></div>
 <div class="sheet" id="sheet">
   <div class="grab"></div>
-  <div class="label" style="margin-bottom:10px">Añadir hábito</div>
+  <div class="label" style="margin-bottom:10px">Nuevo hábito</div>
   <input type="text" id="hname" placeholder="Ej: Leer 20 min" maxlength="30">
   <div class="swatches" id="sw"></div>
   <button class="btn" id="save">Guardar</button>
@@ -162,11 +191,11 @@ input:focus{outline:none;border-color:var(--accent)}
 </div>
 
 <script>
-const KEY='rutina.v1';
+const KEY='trackerme.v2';
 const COLORS=['#2F6B54','#C97B5A','#5B7DB1','#B5566F','#8A7BB5','#C9A227','#4E9A9A'];
 const DEF=[{id:'ej',name:'Ejercicio',color:'#2F6B54'},{id:'li',name:'Limpiar',color:'#5B7DB1'},{id:'ba',name:'Botar basura',color:'#C97B5A'},{id:'tr',name:'Trabajar',color:'#8A7BB5'}];
 let S=load(), view='hoy', range=7;
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.habits)return d}catch(e){}return{habits:DEF.map(h=>({...h})),log:{},dark:false}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.habits)return d}catch(e){}return{habits:DEF.map(h=>({...h})),log:{},journals:{},dark:false,apiKey:''}}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const TODAY=iso(new Date());
@@ -187,17 +216,20 @@ function render(){
   document.getElementById('date').textContent=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
   document.getElementById('v-hoy').hidden=view!=='hoy';
   document.getElementById('v-stats').hidden=view!=='stats';
+  document.getElementById('v-ai').hidden=view!=='ai';
   document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const r=ratio(TODAY);
-  document.getElementById('title').textContent=(view==='stats')?'Estadísticas':(r===1&&S.habits.length?'Día completo ✓':'Hoy');
-  if(view==='hoy')renderHoy(now,r);else renderStats();
+  document.getElementById('title').textContent=(view==='stats')?'Stats':(view==='ai')?'IA':(r===1&&S.habits.length?'Día completo ✓':'Hoy');
+  if(view==='hoy')renderHoy(now,r);
+  else if(view==='stats')renderStats();
+  else renderAI();
 }
 
 function renderHoy(now,r){
   document.getElementById('pct').textContent=Math.round(r*100)+'%';
   document.getElementById('fill').style.width=(r*100)+'%';
   const st=streakNow();
-  document.getElementById('streak').textContent=st?`🔥 ${st} día${st>1?'s':''} seguido${st>1?'s':''} completando todo`:'Marca tus hábitos para empezar una racha';
+  document.getElementById('streak').textContent=st?`🔥 ${st} día${st>1?'s':''} seguido`:'Marca tus hábitos para empezar';
   const L=document.getElementById('list');L.innerHTML='';
   if(!S.habits.length)L.innerHTML='<div class="empty">Sin hábitos. Añade uno abajo.</div>';
   const p=TODAY.slice(0,7);
@@ -213,6 +245,7 @@ function renderHoy(now,r){
       S.habits=S.habits.filter(x=>x.id!==h.id);Object.keys(S.log).forEach(k=>S.log[k]=S.log[k].filter(i=>i!==h.id));save();render()}};
     L.appendChild(el);
   });
+  document.getElementById('journal').value=S.journals[TODAY]||'';
   const W=document.getElementById('week');W.innerHTML='';
   lastN(7).forEach(dd=>{const k=iso(dd),v=ratio(k);
     W.innerHTML+=`<div style="flex:1;text-align:center"><span style="font-size:10px;color:var(--muted);display:block;margin-bottom:6px">${dd.toLocaleDateString('es',{weekday:'narrow'})}</span>
@@ -227,6 +260,8 @@ function renderHoy(now,r){
     G.appendChild(c)}
 }
 
+document.getElementById('journal').addEventListener('input',e=>{S.journals[TODAY]=e.target.value;save()});
+
 function renderStats(){
   document.querySelectorAll('#rangeTabs .tab').forEach(b=>b.classList.toggle('on',+b.dataset.r===range));
   const ds=lastN(range),ks=ds.map(iso),nH=S.habits.length;
@@ -236,8 +271,6 @@ function renderStats(){
   document.getElementById('kFull').textContent=full+'/'+range;
   document.getElementById('kStreak').textContent=streakNow()+'🔥';
   document.getElementById('chartRange').textContent='últimos '+range+' días';
-
-  // ---- gráfica de líneas (SVG): constancia suavizada por hábito ----
   const W=340,H=160,P={l:30,r:8,t:10,b:20},iw=W-P.l-P.r,ih=H-P.t-P.b;
   const x=i=>P.l+(range===1?iw/2:i*iw/(range-1)), y=v=>P.t+ih*(1-v);
   let g='';
@@ -254,16 +287,12 @@ function renderStats(){
   });
   document.getElementById('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
   document.getElementById('chartLegend').innerHTML=S.habits.map(h=>`<span class="lg"><i style="background:${h.color}"></i>${esc(h.name)}</span>`).join('');
-
-  // ---- promedio por hábito ----
   const per=S.habits.map(h=>{const c=ks.filter(k=>has(k,h.id)).length;return{h,c,p:c/range}}).sort((a,b)=>b.p-a.p);
   document.getElementById('perHabit').innerHTML=per.length?per.map(o=>`
     <div class="srow"><span class="dot" style="background:${o.h.color}"></span>
     <span class="sname">${esc(o.h.name)}</span>
     <div class="sbar"><i style="width:${o.p*100}%;background:${o.h.color}"></i></div>
-    <span class="sval"><b>${Math.round(o.p*100)}%</b> · ${o.c}/${range}</span></div>`).join(''):'<div class="empty">Sin hábitos aún.</div>';
-
-  // ---- por día de semana ----
+    <span class="sval"><b>${Math.round(o.p*100)}%</b> · ${o.c}/${range}</span></div>`).join(''):'<div class="empty">Sin hábitos.</div>';
   const wd=Array.from({length:7},()=>({s:0,n:0}));
   ds.forEach(d=>{const o=wd[d.getDay()];o.s+=ratio(iso(d));o.n++});
   const names=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],order=[1,2,3,4,5,6,0];
@@ -271,35 +300,83 @@ function renderStats(){
     return`<div class="srow"><span class="sname" style="width:44px">${names[i]}</span>
     <div class="sbar"><i style="width:${v*100}%;background:var(--accent)"></i></div>
     <span class="sval" style="width:44px"><b>${Math.round(v*100)}%</b></span></div>`}).join('');
-
-  // ---- observaciones automáticas ----
   const ins=[];
-  if(!nH)ins.push(['🌱','Añade tu primer hábito para empezar a medir.']);
+  if(!nH)ins.push(['🌱','Añade tu primer hábito.']);
   else{
-    if(per[0].p>0)ins.push(['💪',`Tu hábito más constante es <b>${esc(per[0].h.name)}</b> (${Math.round(per[0].p*100)}%).`]);
+    if(per[0].p>0)ins.push(['💪',`Tu hábito más constante: <b>${esc(per[0].h.name)}</b> (${Math.round(per[0].p*100)}%).`]);
     const low=per[per.length-1];
-    if(low.p<.5)ins.push(['⚠️',`<b>${esc(low.h.name)}</b> va flojo (${Math.round(low.p*100)}%). Hazlo hoy aunque sea en versión mini.`]);
+    if(low.p<.5)ins.push(['⚠️',`<b>${esc(low.h.name)}</b> va flojo (${Math.round(low.p*100)}%).`]);
     const vals=order.map(i=>wd[i].n?wd[i].s/wd[i].n:0);
     const wi=vals.indexOf(Math.min(...vals)),bi=vals.indexOf(Math.max(...vals));
-    if(vals[bi]>0&&vals[bi]-vals[wi]>=.25)ins.push(['📅',`Los <b>${names[wi]}</b> son tu día más flojo; los <b>${names[bi]}</b> el mejor. Planifica lo difícil para ${names[bi]}.`]);
-    const bs=bestStreak();if(bs>1)ins.push(['🏆',`Tu mejor racha histórica: <b>${bs} días</b> al 100%.`]);
-    if(avg>=.8)ins.push(['✨',`Promedio de ${Math.round(avg*100)}%: vas muy bien, mantén el ritmo.`]);
-    else if(avg>0&&avg<.4)ins.push(['🎯','Promedio bajo: mejor 2 hábitos cumplidos a diario que 6 a medias. Elimina o reduce lo que no estás haciendo.']);
-    if(!ins.length)ins.push(['📊','Sigue marcando unos días más y aquí aparecerán patrones útiles.']);
+    if(vals[bi]>0&&vals[bi]-vals[wi]>=.25)ins.push(['📅',`Día más flojo: <b>${names[wi]}</b>. Mejor: <b>${names[bi]}</b>.`]);
+    const bs=bestStreak();if(bs>1)ins.push(['🏆',`Mejor racha: <b>${bs} días</b>.`]);
+    if(avg>=.8)ins.push(['✨',`Promedio ${Math.round(avg*100)}%: vas muy bien.`]);
+    else if(avg>0&&avg<.4)ins.push(['🎯','Promedio bajo: enfócate en 2-3 hábitos clave.']);
+    if(!ins.length)ins.push(['📊','Sigue marcando unos días más.']);
   }
   document.getElementById('insights').innerHTML=ins.map(i=>`<div class="ins"><em>${i[0]}</em><div>${i[1]}</div></div>`).join('');
+}
+
+async function renderAI(){
+  // WebGPU detection
+  const gpuDiv=document.getElementById('gpuInfo');
+  if(navigator.gpu){
+    try{
+      const adapter=await navigator.gpu.requestAdapter();
+      if(adapter){
+        const info=await adapter.requestAdapterInfo();
+        gpuDiv.innerHTML=`<div class="gpu-badge">✓ WebGPU disponible</div>
+          <div style="margin-top:8px;font-size:12px;color:var(--muted)">
+            <b>${esc(info.vendor||'AMD')}</b> · ${esc(info.architecture||'GPU')}<br>
+            ${esc(info.description||'GPU compatible con WebGPU')}
+          </div>`;
+      }else gpuDiv.innerHTML='<div class="gpu-badge">✗ No se detectó GPU compatible</div>';
+    }catch(e){gpuDiv.innerHTML='<div class="gpu-badge">⚠ WebGPU no soportado</div>'}
+  }else gpuDiv.innerHTML='<div class="gpu-badge">⚠ WebGPU no disponible en este navegador</div>';
+  
+  document.getElementById('apiKey').value=S.apiKey||'';
+  document.getElementById('chat').innerHTML='<div class="ai-msg bot">¡Hola! Soy tu asistente IA. Configura tu API key arriba y pregúntame sobre tus hábitos, patrones o consejos.</div>';
+}
+
+document.getElementById('apiKey').addEventListener('input',e=>{S.apiKey=e.target.value;save()});
+document.getElementById('aiSend').onclick=async()=>{
+  const input=document.getElementById('aiInput');
+  const q=input.value.trim();if(!q)return;
+  const chat=document.getElementById('chat');
+  chat.innerHTML+=`<div class="ai-msg user">${esc(q)}</div>`;
+  input.value='';
+  if(!S.apiKey){chat.innerHTML+='<div class="ai-msg bot">⚠ Configura tu API key primero.</div>';chat.scrollTop=chat.scrollHeight;return}
+  const data=buildAIContext();
+  chat.innerHTML+='<div class="ai-msg bot" id="thinking">🤔 Analizando...</div>';
+  chat.scrollTop=chat.scrollHeight;
+  try{
+    const res=await fetch('https://api.openai.com/v1/chat/completions',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.apiKey}`},
+      body:JSON.stringify({model:'gpt-3.5-turbo',messages:[
+        {role:'system',content:'Eres un asistente de hábitos. Analiza los datos del usuario y da consejos prácticos, motivación y observaciones útiles. Responde en español, de forma concisa.'},
+        {role:'user',content:`Mis datos:\n${data}\n\nPregunta: ${q}`}
+      ]})
+    });
+    const d=await res.json();
+    document.getElementById('thinking').remove();
+    chat.innerHTML+=`<div class="ai-msg bot">${esc(d.choices[0].message.content)}</div>`;
+  }catch(e){document.getElementById('thinking').remove();chat.innerHTML+='<div class="ai-msg bot">❌ Error al conectar con la API.</div>'}
+  chat.scrollTop=chat.scrollHeight;
+};
+
+function buildAIContext(){
+  const ds=lastN(30),ks=ds.map(iso);
+  const avg=ks.reduce((a,k)=>a+ratio(k),0)/30;
+  const per=S.habits.map(h=>{const c=ks.filter(k=>has(k,h.id)).length;return`${h.name}: ${c}/30 días (${Math.round(c/30*100)}%)`}).join(', ');
+  const journals=Object.keys(S.journals).slice(-7).map(k=>`${k}: ${S.journals[k]}`).join('; ');
+  return`Promedio 30 días: ${Math.round(avg*100)}%. Hábitos: ${per}. Journal reciente: ${journals||'sin entradas'}. Racha actual: ${streakNow()} días.`;
 }
 
 function toggle(id){const l=S.log[TODAY]||[];S.log[TODAY]=l.includes(id)?l.filter(x=>x!==id):[...l,id];
   if(navigator.vibrate)navigator.vibrate(12);save();render()}
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./service-worker.js').catch(() => {});
-}
-
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
 document.querySelectorAll('#rangeTabs .tab').forEach(b=>b.onclick=()=>{range=+b.dataset.r;render()});
-
 let picked=COLORS[0];
 const sw=document.getElementById('sw');
 COLORS.forEach((c,i)=>{const b=document.createElement('div');b.className='sw'+(i===0?' on':'');b.style.background=c;
@@ -314,11 +391,12 @@ document.getElementById('save').onclick=()=>{const n=document.getElementById('hn
 document.getElementById('hname').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('save').click()});
 document.getElementById('theme').onclick=()=>{S.dark=!S.dark;save();render()};
 document.getElementById('export').onclick=()=>{const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='rutina-backup.json';a.click()};
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='trackerme-backup.json';a.click()};
 document.getElementById('import').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.habits){S=d;save();render()}}catch(x){alert('Archivo inválido')}};r.readAsText(f)};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
 render();
 </script>
 </body>
-  </html>
+</html>
