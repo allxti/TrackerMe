@@ -90,6 +90,7 @@ textarea{min-height:100px;resize:vertical}
 .coach-load span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:0 2px;animation:bounce 1.4s infinite}
 .coach-load span:nth-child(2){animation-delay:.2s}
 .coach-load span:nth-child(3){animation-delay:.4s}
+.coach-error{font-size:12px;color:#B5566F;margin-top:8px;padding:8px;background:rgba(181,86,111,.1);border-radius:8px}
 @keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 </style>
@@ -106,7 +107,6 @@ textarea{min-height:100px;resize:vertical}
     <button class="tab" data-v="stats">Estadísticas</button>
   </div>
 
-  <!-- ===== HOY ===== -->
   <section id="v-hoy">
     <div id="coach"></div>
     <div class="card">
@@ -131,7 +131,6 @@ textarea{min-height:100px;resize:vertical}
     </div>
   </section>
 
-  <!-- ===== STATS ===== -->
   <section id="v-stats" hidden>
     <div class="tabs" id="rangeTabs">
       <button class="tab on" data-r="7">7 días</button>
@@ -182,10 +181,14 @@ textarea{min-height:100px;resize:vertical}
 </div>
 
 <script>
-/* ⚠️ La key queda visible en el código fuente (es un archivo estático).
-   Para una app personal está bien; si crece, mueve la IA a un pequeño proxy. */
+/* ⚠️ API de Radeon NUI - Modelos disponibles:
+   - qwen3.8-flash-next (RÁPIDO, recomendado)
+   - deepseek-v4-flash-0731 (GRATIS)
+   - minicpm5-2b (GRATIS)
+*/
 const API_KEY='rc-34885b13f5e076c64dbe1072a0bc284092e5f49e85d23174';
-const API_URL='https://api.openai.com/v1/chat/completions';
+const API_URL='https://developer.amd.com.cn/radeon/api/v1/chat/completions';
+const AI_MODEL='qwen3.8-flash-next';
 const KEY='trackerme.v3';
 const COLORS=['#2F6B54','#C97B5A','#5B7DB1','#B5566F','#8A7BB5','#C9A227','#4E9A9A'];
 const DEF=[{id:'ej',name:'Ejercicio',color:'#2F6B54'},{id:'li',name:'Limpiar',color:'#5B7DB1'},{id:'ba',name:'Botar basura',color:'#C97B5A'},{id:'tr',name:'Trabajar',color:'#8A7BB5'}];
@@ -258,7 +261,7 @@ function renderHoy(now,r){
 
 document.getElementById('journal').addEventListener('input',e=>{S.journals[TODAY]=e.target.value;save()});
 
-/* ---------- COACH IA (segundo plano) ---------- */
+/* ---------- COACH IA ---------- */
 function coachHTML(c){
   return`<div class="coach"><div class="rowhead" style="margin-bottom:0">
     <span class="label"><em class="spark">✨</em> Coach IA</span>
@@ -277,7 +280,8 @@ async function loadCoach(force){
   if(c){S.coach=c;save();el.innerHTML=coachHTML(c);bindRefresh()}
   else{el.innerHTML=`<div class="coach"><div class="label"><em class="spark">✨</em> Coach IA</div>
     <div class="coach-quote">${QUOTES[Math.floor(Math.random()*QUOTES.length)]}</div>
-    <div class="coach-text">${localSummary()}</div></div>`}
+    <div class="coach-text">${localSummary()}</div>
+    <div class="coach-error">⚠ No se pudo conectar con la IA. Usando resumen local.</div></div>`}
 }
 function bindRefresh(){const b=document.getElementById('coachR');if(b)b.onclick=()=>loadCoach(true)}
 
@@ -285,14 +289,15 @@ async function askAI(ctx,instr){
   try{
     const res=await fetch(API_URL,{method:'POST',
       headers:{'Content-Type':'application/json','Authorization':`Bearer ${API_KEY}`},
-      body:JSON.stringify({model:'gpt-3.5-turbo',max_tokens:160,temperature:.7,
+      body:JSON.stringify({model:AI_MODEL,max_tokens:160,temperature:.7,
         messages:[{role:'system',content:instr},{role:'user',content:ctx}]})});
+    if(!res.ok){console.error('API error:',res.status,await res.text());return null}
     const d=await res.json();
     const txt=(d.choices&&d.choices[0]&&d.choices[0].message.content||'').trim();
     if(!txt)return null;
     const m=txt.match(/FRASE:\s*(.+?)(?:\n|$)[\s\S]*?ANALISIS:\s*([\s\S]+)/i);
     return m?{quote:m[1].trim(),analysis:m[2].trim(),date:TODAY}:{quote:txt.slice(0,90),analysis:txt,date:TODAY};
-  }catch(e){return null}
+  }catch(e){console.error('Fetch error:',e);return null}
 }
 function buildAIContext(){
   const ks=lastN(30).map(iso);
