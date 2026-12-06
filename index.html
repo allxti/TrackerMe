@@ -186,9 +186,9 @@ textarea{min-height:100px;resize:vertical}
    - deepseek-v4-flash-0731 (GRATIS)
    - minicpm5-2b (GRATIS)
 */
-const API_KEY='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';
-const API_URL='https://integrate.api.nvidia.com/v1/chat/completions';
-const AI_MODEL='poolside/laguna-xs-2.1';
+const API_URL='https://text.pollinations.ai/openai';
+const AI_MODEL='openai';
+const API_KEY='';
 const KEY='trackerme.v3';
 const COLORS=['#2F6B54','#C97B5A','#5B7DB1','#B5566F','#8A7BB5','#C9A227','#4E9A9A'];
 const DEF=[{id:'ej',name:'Ejercicio',color:'#2F6B54'},{id:'li',name:'Limpiar',color:'#5B7DB1'},{id:'ba',name:'Botar basura',color:'#C97B5A'},{id:'tr',name:'Trabajar',color:'#8A7BB5'}];
@@ -287,16 +287,20 @@ function bindRefresh(){const b=document.getElementById('coachR');if(b)b.onclick=
 
 async function askAI(ctx,instr){
   try{
-    const res=await fetch(`${API_URL}?key=${API_KEY}`,{method:'POST',
+    const res=await fetch(API_URL,{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
-        systemInstruction:{parts:[{text:instr}]},
-        contents:[{role:'user',parts:[{text:ctx}]}],
-        generationConfig:{maxOutputTokens:160,temperature:0.7}
+        model:AI_MODEL,
+        messages:[
+          {role:'system',content:instr},
+          {role:'user',content:ctx}
+        ],
+        max_tokens:160,
+        temperature:0.7
       })});
-    if(!res.ok){const err=await res.text();console.error('Gemini error:',res.status,err);return null}
+    if(!res.ok){console.error('Pollinations error:',res.status);return null}
     const d=await res.json();
-    const txt=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0].text||'').trim();
+    const txt=(d.choices&&d.choices[0]&&d.choices[0].message.content||'').trim();
     if(!txt)return null;
     const m=txt.match(/FRASE:\s*(.+?)(?:\n|$)[\s\S]*?ANALISIS:\s*([\s\S]+)/i);
     return m?{quote:m[1].trim(),analysis:m[2].trim(),date:TODAY}:{quote:txt.slice(0,90),analysis:txt,date:TODAY};
